@@ -68,7 +68,7 @@ func main() {
 	}
 
 	fmt.Fprintln(os.Stderr, "Initial message")
-	logJson(messages[0])
+	logJson(messages)
 
 	is_finished := false
 	for !is_finished {
