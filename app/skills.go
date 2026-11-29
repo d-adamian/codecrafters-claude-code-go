@@ -14,6 +14,7 @@ type Skill struct {
 	Name        string
 	Description string
 	Content     string
+	HasScripts  bool
 }
 
 func ParseSkills() ([]Skill, error) {
@@ -52,7 +53,22 @@ func parseSkill(path string) (*Skill, error) {
 
 	name := frontMatter["name"]
 	description := frontMatter["description"]
-	return &Skill{Name: name, Description: description, Content: strings.TrimSpace(skillContent)}, nil
+
+	skillDir := filepath.Dir(path)
+	scriptsDir := filepath.Join(skillDir, "scripts")
+	hasScripts := false
+	if stat, err := os.Stat(scriptsDir); err == nil {
+		hasScripts = stat.IsDir()
+	}
+
+	skill := Skill{
+		Name:        name,
+		Description: description,
+		Content:     strings.TrimSpace(skillContent),
+		HasScripts:  hasScripts,
+	}
+
+	return &skill, nil
 }
 
 func readFrontMatter(lines []string) (map[string]string, int, error) {
@@ -104,10 +120,20 @@ func TransformPrompt(skills []Skill, prompt string) []string {
 	}
 
 	result := []string{}
-	for _, skill := range propmtSkills.skillNames {
-		result = append(result, substituteArgs(skillsByName[skill].Content, propmtSkills.argsJoined))
+	for _, skillName := range propmtSkills.skillNames {
+		skill := skillsByName[skillName]
+		content := buildSkillContent(skill)
+		result = append(result, substituteArgs(content, propmtSkills.argsJoined))
 	}
 	return result
+}
+
+func buildSkillContent(skill Skill) string {
+	if skill.HasScripts {
+		return fmt.Sprintf("Skill: %s (located at .claude/skills/%s)\n", skill.Name, skill.Name) +
+			"Paths in the instructions below are relative to that folder.\n\n" + skill.Content
+	}
+	return skill.Content
 }
 
 type parsedSkillsPrompt struct {

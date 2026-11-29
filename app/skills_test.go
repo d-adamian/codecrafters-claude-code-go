@@ -8,21 +8,28 @@ import (
 	"testing"
 )
 
-func TestParseSkill(t *testing.T) {
-	tmpDir := t.TempDir()
-
-	filePath := filepath.Join(tmpDir, "test-skill.md")
-	content := `---
+const skillText = `---
 	name: apple
 	description: Deploys the apple service to production.
 	---
 
 	Run the deploy script and report the version that was deployed.
 `
+
+func writeTestSkill(t *testing.T, tmpDir string) string {
+
+	filePath := filepath.Join(tmpDir, "test-skill.md")
+	content := skillText
 	if err := os.WriteFile(filePath, []byte(content), 0600); err != nil {
 		t.Fatalf("failed to write temp file: %v", err)
 	}
 
+	return filePath
+}
+
+func TestParseSkill(t *testing.T) {
+	tmpDir := t.TempDir()
+	filePath := writeTestSkill(t, tmpDir)
 	skill, err := parseSkill(filePath)
 	if err != nil {
 		t.Fatalf("failed to parse skill: %v", err)
@@ -43,6 +50,35 @@ func TestParseSkill(t *testing.T) {
 	if trimmedContent != expectedContent {
 		t.Errorf("skill content: got=%v, want=%v", trimmedContent, expectedContent)
 	}
+
+	if skill.HasScripts {
+		t.Errorf("skill has scripts: got=%v, want=%v", skill.HasScripts, false)
+	}
+}
+
+func TestHasScripts(t *testing.T) {
+	tmpDir := t.TempDir()
+	filePath := writeTestSkill(t, tmpDir)
+
+	scriptsDir := filepath.Join(tmpDir, "scripts")
+	err := os.Mkdir(scriptsDir, 0700)
+	if err != nil {
+		t.Fatalf("failed to create scripts dir: %v", err)
+	}
+	scriptPath := filepath.Join(scriptsDir, "deploy.sh")
+	err = os.WriteFile(scriptPath, []byte("echo 'deploying'"), 0600)
+	if err != nil {
+		t.Fatalf("failed to write script: %v", err)
+	}
+
+	skill, err := parseSkill(filePath)
+	if err != nil {
+		t.Fatalf("failed to parse skill: %v", err)
+	}
+
+	if !skill.HasScripts {
+		t.Errorf("skill has no scripts: got=%v, want=%v", skill.HasScripts, true)
+	}
 }
 
 func TestTransformPrompt(t *testing.T) {
@@ -62,6 +98,13 @@ func TestTransformPrompt(t *testing.T) {
 		Name:        "args-2",
 		Description: "Test argument substitution second skill",
 		Content:     "Positional args for 2nd skill: 0 - $0, 1 - $1, 2 - $2. Full args: $ARGUMENTS",
+	}
+
+	skillWithScripts := Skill{
+		Name:        "apple",
+		Description: "Reports the checksum of the project data file.",
+		Content:     "Run `scripts/checksum.sh` using the Bash tool.\n\nRespond with only the value it prints, and nothing else.",
+		HasScripts:  true,
 	}
 
 	testCases := []struct {
@@ -101,6 +144,14 @@ func TestTransformPrompt(t *testing.T) {
 				"Positional args: 0 - 1, 1 - 2, 2 - . Full args: 1 2",
 				"Positional args for 2nd skill: 0 - 1, 1 - 2, 2 - . Full args: 1 2",
 			},
+		},
+		{
+			skills: []Skill{skillWithScripts},
+			prompt: "/apple",
+			expected: []string{"Skill: apple (located at .claude/skills/apple)\n" +
+				"Paths in the instructions below are relative to that folder.\n\n" +
+				"Run `scripts/checksum.sh` using the Bash tool.\n\n" +
+				"Respond with only the value it prints, and nothing else."},
 		},
 	}
 
