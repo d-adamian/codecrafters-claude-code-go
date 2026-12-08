@@ -54,7 +54,23 @@ var BashFunction = Function{
 	Function: doBash,
 }
 
-var AllFunctions = []Function{ReadFunction, WriteFunction, BashFunction}
+func makeSkillFunction(skills []Skill) Function {
+	return Function{
+		Name:        "Skill",
+		Description: "Execute a skill",
+		Params: []FuncParam{
+			{Name: "name", Type: "string", Description: "The name of the skill to use", Required: true},
+			{Name: "args", Type: "string", Description: "Optional arguments for the skill", Required: false},
+		},
+		Function: func(params map[string]any) string {
+			return doSkill(params, skills)
+		},
+	}
+}
+
+func InitFunctions(skills []Skill) []Function {
+	return []Function{ReadFunction, WriteFunction, BashFunction, makeSkillFunction(skills)}
+}
 
 func doRead(params map[string]any) string {
 	filePath := params[FilePathParam].(string)
@@ -84,6 +100,16 @@ func doBash(params map[string]any) string {
 	return string(output)
 }
 
+func doSkill(params map[string]any, skills []Skill) string {
+	name := params["name"].(string)
+	skillCommand := "/" + name
+	result := TransformPrompt(skills, skillCommand)
+	if len(result) == 0 {
+		return "Skill not found"
+	}
+	return result[0]
+}
+
 func asToolParam(f Function) openai.ChatCompletionToolUnionParam {
 	requiredParams := make([]string, 0)
 	properties := make(map[string]any)
@@ -111,8 +137,8 @@ func asToolParam(f Function) openai.ChatCompletionToolUnionParam {
 	}
 }
 
-func mustFindFunctionByName(name string) Function {
-	for _, f := range AllFunctions {
+func mustFindFunctionByName(name string, functions []Function) Function {
+	for _, f := range functions {
 		if f.Name == name {
 			return f
 		}

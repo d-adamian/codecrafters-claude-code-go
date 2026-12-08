@@ -99,6 +99,9 @@ func BuildSkillPrompt(skills []Skill) openai.ChatCompletionMessageParamUnion {
 	for _, skill := range skills {
 		fmt.Fprintf(&b, "- %s: %s\n", skill.Name, skill.Description)
 	}
+
+	b.WriteString("\nIf a skill matches the user's request," +
+		"call the Skill tool with its name and follow the instructions it returns.")
 	return openai.ChatCompletionMessageParamUnion{
 		OfSystem: &openai.ChatCompletionSystemMessageParam{
 			Content: openai.ChatCompletionSystemMessageParamContentUnion{

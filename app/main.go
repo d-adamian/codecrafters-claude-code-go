@@ -39,15 +39,17 @@ func main() {
 		panic("Env variable OPENROUTER_API_KEY not found")
 	}
 
-	tools := make([]openai.ChatCompletionToolUnionParam, 0)
-	for _, tool := range AllFunctions {
-		tools = append(tools, asToolParam(tool))
-	}
-
 	skills, err := ParseSkills()
 	if err != nil {
 		panic(err)
 	}
+
+	tools := make([]openai.ChatCompletionToolUnionParam, 0)
+	functions := InitFunctions(skills)
+	for _, tool := range functions {
+		tools = append(tools, asToolParam(tool))
+	}
+
 	skillPrompt := BuildSkillPrompt(skills)
 	expandedPrompt := TransformPrompt(skills, prompt)
 
@@ -120,7 +122,7 @@ func main() {
 		} else {
 			toolCall := resp.Choices[0].Message.ToolCalls[0]
 			fmt.Fprintf(os.Stderr, "Tool call: %v\n", toolCall)
-			function := mustFindFunctionByName(toolCall.Function.Name)
+			function := mustFindFunctionByName(toolCall.Function.Name, functions)
 			args := toolCall.Function.Arguments
 
 			var params map[string]any
