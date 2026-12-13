@@ -38,7 +38,7 @@ func main() {
 	}
 
 	tools := make([]openai.ChatCompletionToolUnionParam, 0)
-	functions := InitFunctions(skills)
+	functions := InitFunctions(skills, llmCaller)
 	for _, tool := range functions {
 		tools = append(tools, asToolParam(tool))
 	}

@@ -13,6 +13,7 @@ type Skill struct {
 	Description string
 	Content     string
 	HasScripts  bool
+	ForkContext bool
 }
 
 func ParseSkills() ([]Skill, error) {
@@ -51,6 +52,7 @@ func parseSkill(path string) (*Skill, error) {
 
 	name := frontMatter["name"]
 	description := frontMatter["description"]
+	forkContext := frontMatter["context"] == "fork"
 
 	skillDir := filepath.Dir(path)
 	scriptsDir := filepath.Join(skillDir, "scripts")
@@ -64,8 +66,8 @@ func parseSkill(path string) (*Skill, error) {
 		Description: description,
 		Content:     strings.TrimSpace(skillContent),
 		HasScripts:  hasScripts,
+		ForkContext: forkContext,
 	}
-
 	return &skill, nil
 }
 

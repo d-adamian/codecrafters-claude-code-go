@@ -53,10 +53,8 @@ func NewAgent(
 	return &Agent{llmCaller: llmCaller, tools: tools, messages: messages}
 }
 
-func (a *Agent) RunLoop() {
-	is_finished := false
-
-	for !is_finished {
+func (a *Agent) RunLoop() string {
+	for {
 		resp, err := a.llmCaller.Call(a.messages, a.tools)
 		if err != nil {
 			log.Fatal(err)
@@ -79,14 +77,13 @@ func (a *Agent) RunLoop() {
 		if is_no_tool_calls {
 			content := resp_message.Content
 			fmt.Println(string(content))
-			is_finished = true
+			fmt.Fprintln(os.Stderr, "Finished")
+			return content
 		} else {
 			toolCall := resp.Choices[0].Message.ToolCalls[0]
 			a.invokeTool(toolCall)
 		}
-
 	}
-	fmt.Fprintln(os.Stderr, "Finished")
 }
 
 func (a *Agent) invokeTool(toolCall openai.ChatCompletionMessageToolCallUnion) {

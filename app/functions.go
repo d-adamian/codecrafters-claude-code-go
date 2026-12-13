@@ -54,7 +54,7 @@ var BashFunction = Function{
 	Function: doBash,
 }
 
-func makeSkillFunction(skills []Skill) Function {
+func makeSkillFunction(skills []Skill, llmCaller *LlmCaller, functions []Function) Function {
 	return Function{
 		Name:        "Skill",
 		Description: "Execute a skill",
@@ -63,13 +63,15 @@ func makeSkillFunction(skills []Skill) Function {
 			{Name: "args", Type: "string", Description: "Optional arguments for the skill", Required: false},
 		},
 		Function: func(params map[string]any) string {
-			return doSkill(params, skills)
+			return doSkill(params, skills, llmCaller, functions)
 		},
 	}
 }
 
-func InitFunctions(skills []Skill) []Function {
-	return []Function{ReadFunction, WriteFunction, BashFunction, makeSkillFunction(skills)}
+func InitFunctions(skills []Skill, llmCaller *LlmCaller) []Function {
+	functions := []Function{ReadFunction, WriteFunction, BashFunction}
+	functions = append(functions, makeSkillFunction(skills, llmCaller, functions))
+	return functions
 }
 
 func doRead(params map[string]any) string {
@@ -100,14 +102,33 @@ func doBash(params map[string]any) string {
 	return string(output)
 }
 
-func doSkill(params map[string]any, skills []Skill) string {
+func doSkill(params map[string]any, skills []Skill, llmCaller *LlmCaller, functions []Function) string {
 	name := params["name"].(string)
-	skillCommand := "/" + name
-	result := TransformPrompt(skills, skillCommand)
-	if len(result) == 0 {
+
+	var skill *Skill
+	for _, s := range skills {
+		if s.Name == name {
+			skill = &s
+			break
+		}
+	}
+	if skill == nil {
 		return "Skill not found"
 	}
-	return result[0]
+
+	if skill.ForkContext {
+		userPrompts := []string{skill.Content}
+		agent := NewAgent(llmCaller, functions, "", userPrompts)
+		result := agent.RunLoop()
+		return result
+	} else {
+		skillCommand := "/" + name
+		result := TransformPrompt(skills, skillCommand)
+		if len(result) == 0 {
+			return "Skill not found"
+		}
+		return result[0]
+	}
 }
 
 func asToolParam(f Function) openai.ChatCompletionToolUnionParam {

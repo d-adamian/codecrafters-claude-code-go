@@ -11,6 +11,7 @@ import (
 const skillText = `---
 	name: apple
 	description: Deploys the apple service to production.
+	context: fork
 	---
 
 	Run the deploy script and report the version that was deployed.
@@ -53,6 +54,10 @@ func TestParseSkill(t *testing.T) {
 
 	if skill.HasScripts {
 		t.Errorf("skill has scripts: got=%v, want=%v", skill.HasScripts, false)
+	}
+
+	if !skill.ForkContext {
+		t.Errorf("skill does not fork context: got=%v, want=%v", skill.ForkContext, true)
 	}
 }
 
