@@ -10,6 +10,9 @@ import (
 	"github.com/openai/openai-go/v3/shared"
 )
 
+const TypeString = "string"
+const TypeInt = "integer"
+
 type FuncParam struct {
 	Name        string
 	Type        string
@@ -33,7 +36,7 @@ var ReadFunction = Function{
 	Name:        "Read",
 	Description: "Read and return the contents of a file",
 	Params: []FuncParam{
-		{Name: "file_path", Type: "string", Description: "The path to the file to read", Required: true},
+		{Name: "file_path", Type: TypeString, Description: "The path to the file to read", Required: true},
 	},
 	Function: doRead,
 }
@@ -42,8 +45,8 @@ var WriteFunction = Function{
 	Name:        "Write",
 	Description: "Write the contents to a file",
 	Params: []FuncParam{
-		{Name: "file_path", Type: "string", Description: "The path of the file to write to", Required: true},
-		{Name: "content", Type: "string", Description: "The content to write to the file", Required: true},
+		{Name: "file_path", Type: TypeString, Description: "The path of the file to write to", Required: true},
+		{Name: "content", Type: TypeString, Description: "The content to write to the file", Required: true},
 	},
 	Function: doWrite,
 }
@@ -52,7 +55,7 @@ var BashFunction = Function{
 	Name:        "Bash",
 	Description: "Execute a shell command",
 	Params: []FuncParam{
-		{Name: "command", Type: "string", Description: "The command to execute", Required: true},
+		{Name: "command", Type: TypeString, Description: "The command to execute", Required: true},
 	},
 	Function: doBash,
 }
@@ -69,23 +72,23 @@ func initLspFunction() Function {
 		Name:        "LSP",
 		Description: "Returns the file, line, and character where a symbol is defined.",
 		Params: []FuncParam{
-			{Name: "operation", Type: "string", Description: "", Required: true, Enum: []string{"goToDefinition"}},
+			{Name: "operation", Type: TypeString, Description: "", Required: true, Enum: []string{"goToDefinition"}},
 			{
 				Name:        "file_path",
-				Type:        "string",
+				Type:        TypeString,
 				Description: "Absolute path, or a path relative to the agent's current working directory.",
 				Required:    true,
 			},
 			{
 				Name:        "line",
-				Type:        "int",
+				Type:        TypeInt,
 				Description: "1-based line number of the symbol.",
 				Required:    true,
 				Minimum:     &minimumOne,
 			},
 			{
 				Name:        "character",
-				Type:        "int",
+				Type:        TypeInt,
 				Description: "1-based character offset in UTF-16 code units (same as character count for ASCII).",
 				Required:    true,
 				Minimum:     &minimumOne,
@@ -102,8 +105,8 @@ func makeSkillFunction(skills []Skill, llmCaller *LlmCaller, functions []Functio
 		Name:        "Skill",
 		Description: "Execute a skill",
 		Params: []FuncParam{
-			{Name: "name", Type: "string", Description: "The name of the skill to use", Required: true},
-			{Name: "args", Type: "string", Description: "Optional arguments for the skill", Required: false},
+			{Name: "name", Type: TypeString, Description: "The name of the skill to use", Required: true},
+			{Name: "args", Type: TypeString, Description: "Optional arguments for the skill", Required: false},
 		},
 		Function: func(params map[string]any) string {
 			return doSkill(params, skills, llmCaller, functions)
