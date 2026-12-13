@@ -50,7 +50,7 @@ func NewAgent(
 
 	fmt.Fprintln(os.Stderr, "Initial message")
 	logJson(messages)
-	return &Agent{llmCaller: llmCaller, tools: tools, messages: messages}
+	return &Agent{llmCaller: llmCaller, functions: functions, tools: tools, messages: messages}
 }
 
 func (a *Agent) RunLoop() string {
