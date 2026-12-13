@@ -1,6 +1,7 @@
 package main
 
 import (
+	"log"
 	"os"
 	"os/exec"
 
@@ -14,6 +15,8 @@ type FuncParam struct {
 	Type        string
 	Description string
 	Required    bool
+	Enum        []string
+	Minimum     *int
 }
 
 type Function struct {
@@ -54,6 +57,46 @@ var BashFunction = Function{
 	Function: doBash,
 }
 
+var minimumOne = 1
+
+func initLspFunction() Function {
+	_, err := LSPClientFromEnvironment()
+	if err != nil {
+		log.Fatal(err)
+	}
+
+	return Function{
+		Name:        "LSP",
+		Description: "Returns the file, line, and character where a symbol is defined.",
+		Params: []FuncParam{
+			{Name: "operation", Type: "string", Description: "", Required: true, Enum: []string{"goToDefinition"}},
+			{
+				Name:        "file_path",
+				Type:        "string",
+				Description: "Absolute path, or a path relative to the agent's current working directory.",
+				Required:    true,
+			},
+			{
+				Name:        "line",
+				Type:        "int",
+				Description: "1-based line number of the symbol.",
+				Required:    true,
+				Minimum:     &minimumOne,
+			},
+			{
+				Name:        "character",
+				Type:        "int",
+				Description: "1-based character offset in UTF-16 code units (same as character count for ASCII).",
+				Required:    true,
+				Minimum:     &minimumOne,
+			},
+		},
+		Function: func(params map[string]any) string {
+			return "LSP is not implemented yet"
+		},
+	}
+}
+
 func makeSkillFunction(skills []Skill, llmCaller *LlmCaller, functions []Function) Function {
 	return Function{
 		Name:        "Skill",
@@ -69,7 +112,7 @@ func makeSkillFunction(skills []Skill, llmCaller *LlmCaller, functions []Functio
 }
 
 func InitFunctions(skills []Skill, llmCaller *LlmCaller) []Function {
-	functions := []Function{ReadFunction, WriteFunction, BashFunction}
+	functions := []Function{ReadFunction, WriteFunction, BashFunction, initLspFunction()}
 	functions = append(functions, makeSkillFunction(skills, llmCaller, functions))
 	return functions
 }
@@ -138,10 +181,17 @@ func asToolParam(f Function) openai.ChatCompletionToolUnionParam {
 		if p.Required {
 			requiredParams = append(requiredParams, p.Name)
 		}
-		properties[p.Name] = map[string]any{
+		paramProps := map[string]any{
 			"type":        p.Type,
 			"description": p.Description,
 		}
+		if len(p.Enum) > 0 {
+			paramProps["enum"] = p.Enum
+		}
+		if p.Minimum != nil {
+			paramProps["minimum"] = *p.Minimum
+		}
+		properties[p.Name] = paramProps
 	}
 	return openai.ChatCompletionToolUnionParam{
 		OfFunction: &openai.ChatCompletionFunctionToolParam{
