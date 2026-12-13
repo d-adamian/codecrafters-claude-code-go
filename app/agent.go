@@ -88,6 +88,8 @@ func (a *Agent) RunLoop() string {
 
 func (a *Agent) invokeTool(toolCall openai.ChatCompletionMessageToolCallUnion) {
 	fmt.Fprintf(os.Stderr, "Tool call: %v\n", toolCall)
+	fmt.Fprintf(os.Stderr, "Tool call ID: %v\n", toolCall.ID)
+	fmt.Fprintf(os.Stderr, "Tool call function: %v\n", toolCall.Function.Name)
 	function := mustFindFunctionByName(toolCall.Function.Name, a.functions)
 	args := toolCall.Function.Arguments
 
