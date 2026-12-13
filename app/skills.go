@@ -6,8 +6,6 @@ import (
 	"os"
 	"path/filepath"
 	"strings"
-
-	"github.com/openai/openai-go/v3"
 )
 
 type Skill struct {
@@ -92,7 +90,7 @@ func readFrontMatter(lines []string) (map[string]string, int, error) {
 	return nil, 0, fmt.Errorf("frontmatter is unfinished")
 }
 
-func BuildSkillPrompt(skills []Skill) openai.ChatCompletionMessageParamUnion {
+func BuildSkillPrompt(skills []Skill) string {
 	var b bytes.Buffer
 
 	b.WriteString("You have access to the following skills:\n\n")
@@ -102,13 +100,7 @@ func BuildSkillPrompt(skills []Skill) openai.ChatCompletionMessageParamUnion {
 
 	b.WriteString("\nIf a skill matches the user's request," +
 		"call the Skill tool with its name and follow the instructions it returns.")
-	return openai.ChatCompletionMessageParamUnion{
-		OfSystem: &openai.ChatCompletionSystemMessageParam{
-			Content: openai.ChatCompletionSystemMessageParamContentUnion{
-				OfString: openai.String(b.String()),
-			},
-		},
-	}
+	return b.String()
 }
 
 func TransformPrompt(skills []Skill, prompt string) []string {
