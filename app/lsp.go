@@ -18,7 +18,7 @@ func LspFunction(lspClient *LSPClient, operation, filePath string, line, charact
 		textDocument["position"] = position
 		params["textDocument"] = textDocument
 		payload["params"] = params
-		response, err := lspClient.Call(operation, payload)
+		response, err := lspClient.Call("request", payload)
 		if err != nil {
 			return err.Error()
 		}
