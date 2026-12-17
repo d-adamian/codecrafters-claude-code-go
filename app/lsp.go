@@ -6,9 +6,18 @@ func LspFunction(lspClient *LSPClient, operation, filePath string, line, charact
 	switch operation {
 	case "goToDefinition":
 		payload := make(map[string]any)
-		payload["filePath"] = filePath
-		payload["line"] = line
-		payload["character"] = character
+		payload["jsonrpc"] = "2.0"
+		payload["id"] = 1
+		payload["method"] = operation
+		params := make(map[string]any)
+		textDocument := make(map[string]any)
+		textDocument["uri"] = filePath
+		position := make(map[string]any)
+		position["line"] = line
+		position["character"] = character
+		textDocument["position"] = position
+		params["textDocument"] = textDocument
+		payload["params"] = params
 		response, err := lspClient.Call(operation, payload)
 		if err != nil {
 			return err.Error()

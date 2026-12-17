@@ -30,6 +30,7 @@ type Function struct {
 }
 
 const FilePathParam = "file_path"
+const FilePathLspParam = "filePath"
 const ContentsParam = "content"
 
 var ReadFunction = Function{
@@ -74,7 +75,7 @@ func initLspFunction() Function {
 		Params: []FuncParam{
 			{Name: "operation", Type: TypeString, Description: "", Required: true, Enum: []string{"goToDefinition"}},
 			{
-				Name:        FilePathParam,
+				Name:        FilePathLspParam,
 				Type:        TypeString,
 				Description: "Absolute path, or a path relative to the agent's current working directory.",
 				Required:    true,
@@ -96,7 +97,7 @@ func initLspFunction() Function {
 		},
 		Function: func(params map[string]any) string {
 			operation := params["operation"].(string)
-			filePath := params[FilePathParam].(string)
+			filePath := params[FilePathLspParam].(string)
 			line := int(params["line"].(float64))
 			character := int(params["character"].(float64))
 			return LspFunction(lspClient, operation, filePath, line, character)
