@@ -97,8 +97,8 @@ func initLspFunction() Function {
 		Function: func(params map[string]any) string {
 			operation := params["operation"].(string)
 			filePath := params[FilePathParam].(string)
-			line := int(params["line"].(int))
-			character := int(params["character"].(int))
+			line := int(params["line"].(float64))
+			character := int(params["character"].(float64))
 			return LspFunction(lspClient, operation, filePath, line, character)
 		},
 	}
