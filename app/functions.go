@@ -36,7 +36,7 @@ var ReadFunction = Function{
 	Name:        "Read",
 	Description: "Read and return the contents of a file",
 	Params: []FuncParam{
-		{Name: "file_path", Type: TypeString, Description: "The path to the file to read", Required: true},
+		{Name: FilePathParam, Type: TypeString, Description: "The path to the file to read", Required: true},
 	},
 	Function: doRead,
 }
@@ -45,7 +45,7 @@ var WriteFunction = Function{
 	Name:        "Write",
 	Description: "Write the contents to a file",
 	Params: []FuncParam{
-		{Name: "file_path", Type: TypeString, Description: "The path of the file to write to", Required: true},
+		{Name: FilePathParam, Type: TypeString, Description: "The path of the file to write to", Required: true},
 		{Name: "content", Type: TypeString, Description: "The content to write to the file", Required: true},
 	},
 	Function: doWrite,
@@ -63,7 +63,7 @@ var BashFunction = Function{
 var minimumOne = 1
 
 func initLspFunction() Function {
-	_, err := LSPClientFromEnvironment()
+	lspClient, err := LSPClientFromEnvironment()
 	if err != nil {
 		log.Fatal(err)
 	}
@@ -74,7 +74,7 @@ func initLspFunction() Function {
 		Params: []FuncParam{
 			{Name: "operation", Type: TypeString, Description: "", Required: true, Enum: []string{"goToDefinition"}},
 			{
-				Name:        "file_path",
+				Name:        FilePathParam,
 				Type:        TypeString,
 				Description: "Absolute path, or a path relative to the agent's current working directory.",
 				Required:    true,
@@ -95,7 +95,11 @@ func initLspFunction() Function {
 			},
 		},
 		Function: func(params map[string]any) string {
-			return "LSP is not implemented yet"
+			operation := params["operation"].(string)
+			filePath := params[FilePathParam].(string)
+			line := int(params["line"].(int))
+			character := int(params["character"].(int))
+			return LspFunction(lspClient, operation, filePath, line, character)
 		},
 	}
 }
